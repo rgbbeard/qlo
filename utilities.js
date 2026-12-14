@@ -27,9 +27,14 @@ const
 		return !isNull(target) && !isUndefined(target);
 	},
 	isFunction = function(target) {
+		const r = {}.toString.call(target);
+
 		return Boolean(
 			target 
-			&& {}.toString.call(target) === '[object Function]'
+			&& (
+				r === '[object Function]'
+				|| r === '[object AsyncFunction]'
+			)
 		);
 	},
 	isDict = function(target) {

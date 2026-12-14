@@ -329,10 +329,12 @@ export default class Select {
 					fn(new Select(n), x);
 				}
 			} else {
-				if(!Hasher.hasHashFunction(this.node, "each", fn)) {
-					this.bind(this.node, "each", fn);
+				if(this.node) {
+					if(!Hasher.hasHashFunction(this.node, "each", fn)) {
+						this.bind(this.node, "each", fn);
+					}
+					fn(new Select(this.node), 0);
 				}
-				fn(new Select(this.node), 0);
 			}
 		} else {
 			console.warn("Missing function to evaluate");
@@ -372,7 +374,7 @@ export default class Select {
 		}
 	}
 
-	on(listener_name, fn) {
+	/*on(listener_name, fn) {
 		if(isFunction(fn)) {
 			if(this.multiple) {
 			    for(let x = 0;x<this.nodelist.length;x++) {
@@ -390,6 +392,25 @@ export default class Select {
 					this.node?.addEventListener(listener_name, (e) => {
 		        		e.currentTarget === this.node & fn(new Select(this.node));
 		        	});
+				}
+			}
+		}
+
+		return this;
+	}*/
+
+	on(listener_name, fn) {
+		if (isFunction(fn)) {
+			const targets = this.multiple ? Array.from(this.nodelist ?? []) : [this.node];
+
+			for (const el of targets) {
+				if (el && !Hasher.hasHashFunction(el, listener_name, fn)) {
+					this.bind(el, listener_name, fn);
+					el.addEventListener(listener_name, (e) => {
+						if (e.currentTarget === el) {
+							fn(el, e);
+						}
+					});
 				}
 			}
 		}
@@ -439,6 +460,23 @@ export default class Select {
 					this.node.appendChild(child);
 				});
 
+				ok();
+			}
+
+			ko();
+		});
+	}
+
+	appendText(text) {
+		return new Promise((ok, ko) => {
+			if(this.multiple) {
+				for(let x = 0;x<this.nodelist.length;x++) {
+			        this.nodelist[x].insertAdjacentHTML("beforeend", text);
+				}
+
+				ok();
+			} else {
+				this.node.insertAdjacentHTML("beforeend", text);
 				ok();
 			}
 

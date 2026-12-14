@@ -1,4 +1,4 @@
-import Select from "./select.js";
+/*import Select from "./select.js";
 import isDeclared from "./utilities.js";
 
 export default class Hasher {
@@ -44,5 +44,50 @@ export default class Hasher {
 	static hashFunction(fn) {
 		// ensures minified function
 		return btoa(fn.toString().replace(/\s+/gm, " "));
+	}
+}*/
+import { isDeclared } from "./utilities.js";
+
+export default class Hasher {
+	static hasHashFunction(target, event, fn) {
+		const hash = fn ? Hasher.hashFunction(fn) : null;
+		const el = target?.node ?? target;
+
+		if (el?.hashes && event) {
+			if (fn && hash) {
+				return el.hashes[event]?.includes(hash);
+			} else if (!fn) {
+				return el.hashes[event]?.length > 0;
+			}
+		}
+
+		return false;
+	}
+
+	static recursiveFindHashFunction(target, hash) {
+		const el = target?.node ?? target;
+		if (isDeclared(el)) {
+			const obj = el.hashes;
+
+			if (isDeclared(obj)) {
+				for (let e in obj) {
+					if (Object.prototype.hasOwnProperty.call(obj, e)) {
+						if (obj[e].includes(hash)) {
+							return {
+								name: e,
+								hash: hash
+							};
+						}
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	static hashFunction(fn) {
+		const str = fn.toString().replace(/\s+/gm, " ");
+		return btoa(unescape(encodeURIComponent(str)));
 	}
 }

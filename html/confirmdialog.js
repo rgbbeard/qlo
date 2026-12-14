@@ -1,5 +1,13 @@
-import {isDeclared, isFunction, $} from "../utilities.js";
-import element from "./e.js";
+import {
+	isNull,
+    isUndefined,
+    isDeclared,
+    isFunction,
+    isDict,
+    isArray,
+	$
+} from "../utilities.js";
+import E from "./e.js";
 
 export default class ConfirmDialog {
 	constructor(data = {
@@ -14,51 +22,39 @@ export default class ConfirmDialog {
 		this.title = "Confirm?";
 		this.cancelText = "Cancel";
 		this.confirmText = "Confirm";
-		this.confirmAction = function() {};
-		this.cancelAction = function() {};
 		this.deleteOnCancel = true;
 		this.deleteOnConfirm = true;
 
 		this.setParams(data);
 
 		let 
-			cid = $(".confirm-window-background").length() + 1,
+			cid = $(".confirm-window-background").length + 1,
 			confirmId = "#confirm_dialog_" + cid,
-			confirm = element({
+			confirm = new E({
 				type: "div",
 				id: [confirmId],
 				class: ["confirm-window-background"],
 				children: [
-					element({
+					new E({
 						type: "div",
 						class: ["confirm-window-content"],
 						children: [
-							element({
-								type: "h3",
+							new E({
+								type: "p",
 								class: ["confirm-window-title"],
 								text: this.title
 							}),
-							element({
+							new E({
 								type: "span",
-								class: ["btn-ripple", "secondary"],
+								class: ["btn", "btn-default", "btn-xxs", "secondary"],
 								text: this.cancelText,
-								click: () => {
-									this.cancelAction.call();
-									if(this.deleteOnCancel === true) {
-										this.deleteWindow();
-									}
-								}
+								click: () => this.#settle(false)
 							}),
-							element({
+							new E({
 								type: "span",
-								class: ["btn-ripple", "warning"],
+								class: ["btn", "btn-info", "btn-xxs", "warning"],
 								text: this.confirmText,
-								click: () => {
-									this.confirmAction.call();
-									if(this.deleteOnConfirm === true) {
-										this.deleteWindow();
-									}
-								}
+								click: () => this.#settle(true)
 							})
 						]
 					})
@@ -66,7 +62,7 @@ export default class ConfirmDialog {
 			});
 
 		this.confirm = confirm;
-		return confirm;
+		return this;
 	}
 
 	setParams(data) {
@@ -85,22 +81,6 @@ export default class ConfirmDialog {
 			this.confirmText = String(data.confirmText);
 		}
 
-		//Perform action on confirmation
-		if(
-			isDeclared(data.confirmAction) 
-			&& isFunction(data.confirmAction)
-		) {
-			this.confirmAction = data.confirmAction;
-		}
-
-		//Perform action on cancellation
-		if(
-			isDeclared(data.cancelAction) 
-			&& isFunction(data.cancelAction)
-		) {
-			this.cancelAction = data.cancelAction;
-		}
-
 		//Remove confirmation window on button click
 		if(
 			isDeclared(data.deleteOnCancel) 
@@ -115,6 +95,27 @@ export default class ConfirmDialog {
 		) {
 			this.deleteOnConfirm = false;
 		}
+	}
+
+	render() {
+	    document.body.appendChild(this.confirm);
+
+	    return new Promise((resolve) => {
+	        this._resolve = resolve;
+	    });
+	}
+
+	#settle(result) {
+	    const action = result ? this.confirmAction : this.cancelAction;
+	    if (isFunction(action)) action();
+
+	    const shouldDelete = result ? this.deleteOnConfirm : this.deleteOnCancel;
+	    if (shouldDelete) this.deleteWindow();
+
+	    if (this._resolve) {
+	        this._resolve(result);
+	        this._resolve = null;
+	    }
 	}
 
 	deleteWindow() {
